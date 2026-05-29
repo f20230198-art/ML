@@ -661,14 +661,14 @@ $$
 \begin{aligned}
 a &= \sum_{j=0}^{D} \theta_j x_j &&\text{(linear pre-activation = weighted sum)} \\
 y &= \frac{1}{1 + \exp(-a)} &&\text{(sigmoid activation → prediction in } (0,1)) \\
-J &= y^* \log y + (1 - y^*)\log(1 - y) &&\text{(log-likelihood; } y^* = \text{true label)}
+J &= y^{*} \log y + (1 - y^{*})\log(1 - y) &&\text{(log-likelihood; } y^{*} = \text{true label)}
 \end{aligned}
 $$
 *(Note: $J$ here is the log-**likelihood** which we maximize; equivalently we minimize $-J$, the cross-entropy. The slide tracks $J$ as written.)*
 
 ### BACKWARD pass (apply chain rule step by step)
 **Step 1 — derivative of loss w.r.t. prediction $y$:**
-$$\frac{dJ}{dy} = \frac{y^*}{y} + \frac{(1 - y^*)}{y - 1}$$
+$$\frac{dJ}{dy} = \frac{y^{*}}{y} + \frac{(1 - y^{*})}{y - 1}$$
 
 **Step 2 — derivative of loss w.r.t. pre-activation $a$** (chain through the sigmoid):
 $$\frac{dJ}{da} = \frac{dJ}{dy}\cdot\frac{dy}{da}, \qquad \frac{dy}{da} = \frac{\exp(-a)}{(\exp(-a)+1)^2} = \sigma(a)(1-\sigma(a))$$
@@ -681,7 +681,7 @@ $$\frac{dJ}{dx_j} = \frac{dJ}{da}\cdot\frac{da}{dx_j}, \qquad \frac{da}{dx_j} = 
 
 ### ⭐ The beautiful simplification (CS229 §2.1, eq. 2.2 — KNOW THIS)
 When you multiply Steps 1 and 2 together, *everything cancels* and you get:
-$$\frac{\partial J}{\partial \theta_j} = (y^* - y)\,x_j$$
+$$\frac{\partial J}{\partial \theta_j} = (y^{*} - y)\,x_j$$
 i.e. the gradient = **(true − predicted) × input**. This is the famous update rule:
 $$\theta_j := \theta_j + \alpha\,(y^{(i)} - h_\theta(x^{(i)}))\,x_j^{(i)}$$
 (Identical in form to the LMS/least-squares rule — a recurring theme in CS229!)
@@ -699,7 +699,7 @@ This slide draws an MLP as a **stack of operations (A → B → C → D → E �
 | **(C) Hidden (sigmoid)** | activation of hidden layer | $z_j = \dfrac{1}{1+\exp(-a_j)}$ for all $j$ |
 | **(D) Output (linear)** | pre-activation of output | $b = \sum_{j=0}^{D} \beta_j\, z_j$ |
 | **(E) Output (sigmoid)** | final prediction | $y = \dfrac{1}{1+\exp(-b)}$ |
-| **(F) Loss** | how wrong we are | $J = \frac{1}{2}(y - y^*)^2$ |
+| **(F) Loss** | how wrong we are | $J = \frac{1}{2}(y - y^{*})^2$ |
 
 Symbols: $\alpha_{ji}$ = input→hidden weights, $\beta_j$ = hidden→output weights, $z_j$ = hidden activations.
 
@@ -718,22 +718,22 @@ a_j &= \sum_{i=0}^{M} \alpha_{ji}\, x_i &&\text{(hidden pre-activation)} \\
 z_j &= \frac{1}{1+\exp(-a_j)} &&\text{(hidden activation, sigmoid)} \\
 b &= \sum_{j=0}^{D} \beta_j\, z_j &&\text{(output pre-activation)} \\
 y &= \frac{1}{1+\exp(-b)} &&\text{(output prediction, sigmoid)} \\
-J &= y^*\log y + (1-y^*)\log(1-y) &&\text{(cross-entropy loss)}
+J &= y^{*}\log y + (1-y^{*})\log(1-y) &&\text{(cross-entropy loss)}
 \end{aligned}
 $$
 
 ### BACKWARD pass (top to bottom — apply chain rule at each step)
 
 **1. Loss → prediction $y$:**
-$$\frac{dJ}{dy} = \frac{y^*}{y} + \frac{(1-y^*)}{y-1}$$
+$$\frac{dJ}{dy} = \frac{y^{*}}{y} + \frac{(1-y^{*})}{y-1}$$
 
 **2. → output pre-activation $b$** (through output sigmoid):
 $$\frac{dJ}{db} = \frac{dJ}{dy}\cdot\frac{dy}{db}, \qquad \frac{dy}{db} = \frac{\exp(-b)}{(\exp(-b)+1)^2}$$
-*(This product simplifies to $\dfrac{dJ}{db} = y - y^*$. Memorize this clean result!)*
+*(This product simplifies to $\dfrac{dJ}{db} = y - y^{*}$. Memorize this clean result!)*
 
 **3. → output weights $\beta_j$:**
 $$\frac{dJ}{d\beta_j} = \frac{dJ}{db}\cdot\frac{db}{d\beta_j}, \qquad \frac{db}{d\beta_j} = z_j$$
-So $\dfrac{dJ}{d\beta_j} = (y - y^*)\,z_j$.
+So $\dfrac{dJ}{d\beta_j} = (y - y^{*})\,z_j$.
 
 **4. → hidden activations $z_j$** (to push error backward):
 $$\frac{dJ}{dz_j} = \frac{dJ}{db}\cdot\frac{db}{dz_j}, \qquad \frac{db}{dz_j} = \beta_j$$
@@ -769,6 +769,48 @@ Reference material (good to cite if asked):
 
 ---
 
+# 🧭 BACKPROP — THE MENTAL MODEL (read this BEFORE the derivation)
+
+> **The thing nobody tells you:** backprop is NOT a formula to memorize. It is a **mechanical recipe** you replay every time. Learn the *recipe*, and any network (LR, MLP, deeper) just becomes "the same recipe, more steps."
+
+## What is actually being "derived"?
+You want **one number per weight**: "if I nudge this weight up a tiny bit, does the loss go up or down, and by how much?" That number is $\dfrac{\partial J}{\partial w}$. Backprop is just an *efficient bookkeeping trick* to get that number for **every** weight without redoing work.
+
+## The ONLY rule you follow (the 3-part product)
+Walk **backwards** from the loss. At every weight, the gradient is **always** this same shape:
+
+$$\frac{\partial J}{\partial w} = \underbrace{(\text{error coming from above})}_{\text{call it } \delta} \times \underbrace{(\text{local slope of this neuron's activation})}_{g'(a)} \times \underbrace{(\text{the input feeding this weight})}_{\text{from below}}$$
+
+That's it. Three things, multiplied. Every layer. Forever.
+
+## The fixed procedure (do these 5 steps, in order, every time)
+1. **Write the forward pass** as a chain of tiny steps: `weight·input → sum (a) → activate (z) → ... → loss (J)`. Store every intermediate value.
+2. **Start at the top.** Compute $\dfrac{\partial J}{\partial(\text{prediction})}$ — the derivative of the loss w.r.t. the network's output.
+3. **Step down ONE box at a time.** Each time you cross a box, multiply by that box's *local derivative* (the slope of just that one operation). This running product is your **error signal $\delta$**.
+   - Cross a **sigmoid** → multiply by $z(1-z)$.
+   - Cross a **linear sum** → multiply by the relevant weight or input.
+4. **Whenever you reach a weight**, finish the product with the **input that fed it** → that's the gradient for that weight. ✅
+5. **Update:** $w \leftarrow w - \eta\,\dfrac{\partial J}{\partial w}$.
+
+> 🔑 **Key insight that makes it cheap:** the error signal $\delta$ you computed for a layer is **reused** to get gradients for *every* weight in that layer, AND it's *passed down* to compute the next layer's $\delta$. You never recompute the top of the chain. That reuse IS "backpropagation."
+
+## What's DIFFERENT between LR and MLP? (this is your real question)
+**Nothing about the rule changes.** The MLP just has **more boxes**, so you apply the *same* chain-rule step a few more times.
+
+| | **Logistic Regression** | **MLP (1 hidden layer)** |
+|---|---|---|
+| Boxes in the chain | `x → a → y → J` (3 hops) | `x → a → z → b → y → J` (5 hops) |
+| Weights to learn | one set: $\theta_j$ | two sets: $\alpha_{ji}$ (in→hidden), $\beta_j$ (hidden→out) |
+| Error signal $\delta$ | computed **once** at the output: $\delta = y-y^{*}$ | computed at output ($\delta^{out}=y-y^{*}$), then **propagated back** to the hidden layer: $\delta^{hid}_j = \delta^{out}\beta_j \cdot z_j(1-z_j)$ |
+| # of times you cross a sigmoid going back | once | **twice** (output sigmoid, then hidden sigmoid) |
+| Final gradient | $(y-y^{*})\,x_j$ | $\beta$: $(y-y^{*})z_j$ &nbsp;•&nbsp; $\alpha$: $\delta^{hid}_j\,x_i$ |
+
+**The one new move in the MLP** is Step 4→5 of the backward pass: you take the output error $\delta^{out}$, **spread it back across the hidden units through the weights $\beta_j$**, then **multiply by the hidden sigmoid's slope $z_j(1-z_j)$** to get the hidden error $\delta^{hid}_j$. LR never does this because LR has no hidden layer to send the error back to.
+
+> 🧠 **One-sentence summary:** *LR = run the recipe to one weight layer. MLP = run the exact same recipe, but after the output layer you bounce the error back through $\beta$ and one more sigmoid before hitting the second weight layer.*
+
+---
+
 # 🎯 EXAM-READY MASTER DERIVATION (for PYQ Q3b)
 
 > **Question:** *"Consider an MLP with $n$ input neurons, one hidden layer, and one output layer. Both hidden and output layers use linear pre-activation followed by a sigmoid activation. Derive the step-by-step equations for forward propagation and backward propagation, assuming the cross-entropy error function as the loss."*
@@ -779,7 +821,7 @@ Here is a clean, full-marks answer you can reproduce.
 - Inputs: $x_0=1, x_1, \dots, x_n$ ($x_0$ is the bias term).
 - Input→hidden weights: $\alpha_{ji}$. Hidden units: $j = 1\dots D$.
 - Hidden→output weights: $\beta_j$.
-- $y^*$ = true label (0 or 1), $y$ = predicted output.
+- $y^{*}$ = true label (0 or 1), $y$ = predicted output.
 
 ## STEP 1 — Forward Propagation
 $$
@@ -792,29 +834,29 @@ $$
 $$
 
 ## STEP 2 — Loss (Cross-Entropy)
-$$J = -\big[\, y^* \log y + (1-y^*)\log(1-y) \,\big]$$
+$$J = -\big[\, y^{*} \log y + (1-y^{*})\log(1-y) \,\big]$$
 
 ## STEP 3 — Backward Propagation
 **Key shortcut (derive once, then reuse):** for sigmoid output + cross-entropy loss,
-$$\boxed{\frac{\partial J}{\partial b} = y - y^*}$$
-*(Proof: $\frac{\partial J}{\partial y} = \frac{y - y^*}{y(1-y)}$ and $\frac{\partial y}{\partial b} = y(1-y)$; multiply → $y - y^*$.)*
+$$\boxed{\frac{\partial J}{\partial b} = y - y^{*}}$$
+*(Proof: $\frac{\partial J}{\partial y} = \frac{y - y^{*}}{y(1-y)}$ and $\frac{\partial y}{\partial b} = y(1-y)$; multiply → $y - y^{*}$.)*
 
 Now apply the chain rule outward-to-inward:
 
 **Gradient for output weights $\beta_j$:**
-$$\frac{\partial J}{\partial \beta_j} = \frac{\partial J}{\partial b}\cdot\frac{\partial b}{\partial \beta_j} = (y - y^*)\, z_j$$
+$$\frac{\partial J}{\partial \beta_j} = \frac{\partial J}{\partial b}\cdot\frac{\partial b}{\partial \beta_j} = (y - y^{*})\, z_j$$
 
 **Propagate error to hidden layer (w.r.t. $a_j$):**
-$$\frac{\partial J}{\partial a_j} = \underbrace{\frac{\partial J}{\partial b}}_{y-y^*}\cdot\underbrace{\frac{\partial b}{\partial z_j}}_{\beta_j}\cdot\underbrace{\frac{\partial z_j}{\partial a_j}}_{z_j(1-z_j)} = (y - y^*)\,\beta_j\, z_j(1-z_j)$$
+$$\frac{\partial J}{\partial a_j} = \underbrace{\frac{\partial J}{\partial b}}_{y-y^{*}}\cdot\underbrace{\frac{\partial b}{\partial z_j}}_{\beta_j}\cdot\underbrace{\frac{\partial z_j}{\partial a_j}}_{z_j(1-z_j)} = (y - y^{*})\,\beta_j\, z_j(1-z_j)$$
 
 **Gradient for input weights $\alpha_{ji}$:**
-$$\frac{\partial J}{\partial \alpha_{ji}} = \frac{\partial J}{\partial a_j}\cdot\frac{\partial a_j}{\partial \alpha_{ji}} = (y - y^*)\,\beta_j\, z_j(1-z_j)\, x_i$$
+$$\frac{\partial J}{\partial \alpha_{ji}} = \frac{\partial J}{\partial a_j}\cdot\frac{\partial a_j}{\partial \alpha_{ji}} = (y - y^{*})\,\beta_j\, z_j(1-z_j)\, x_i$$
 
 ## STEP 4 — Update Rule (Gradient Descent)
-$$\beta_j \leftarrow \beta_j - \eta\,(y-y^*)z_j, \qquad
-\alpha_{ji} \leftarrow \alpha_{ji} - \eta\,(y-y^*)\beta_j z_j(1-z_j)x_i$$
+$$\beta_j \leftarrow \beta_j - \eta\,(y-y^{*})z_j, \qquad
+\alpha_{ji} \leftarrow \alpha_{ji} - \eta\,(y-y^{*})\beta_j z_j(1-z_j)x_i$$
 
-✅ That's the complete derivation. Notice the **recurring building block** $z_j(1-z_j)$ = the sigmoid derivative, and the error term $(y-y^*)$ flowing backward.
+✅ That's the complete derivation. Notice the **recurring building block** $z_j(1-z_j)$ = the sigmoid derivative, and the error term $(y-y^{*})$ flowing backward.
 
 ---
 
@@ -839,9 +881,9 @@ $$\beta_j \leftarrow \beta_j - \eta\,(y-y^*)z_j, \qquad
 | **Sigmoid derivative** | $\sigma'(z) = \sigma(z)(1-\sigma(z))$ |
 | TanH derivative | $1 - \tanh^2(z)$ |
 | ReLU | $\max(0, z)$; derivative 1 if $z>0$ else 0 |
-| Cross-entropy loss | $J = -[y^*\log y + (1-y^*)\log(1-y)]$ |
-| MSE loss | $J = \frac{1}{2}(y-y^*)^2$ |
-| **Sigmoid+CE output gradient** | $\dfrac{\partial J}{\partial b} = y - y^*$ |
+| Cross-entropy loss | $J = -[y^{*}\log y + (1-y^{*})\log(1-y)]$ |
+| MSE loss | $J = \frac{1}{2}(y-y^{*})^2$ |
+| **Sigmoid+CE output gradient** | $\dfrac{\partial J}{\partial b} = y - y^{*}$ |
 | Gradient descent update | $\theta_{t+1} = \theta_t - \eta\nabla\theta_t$ |
 | Perceptron update | $w \leftarrow w + x$ (pos. wrong), $w \leftarrow w - x$ (neg. wrong) |
 
@@ -866,3 +908,39 @@ $$\beta_j \leftarrow \beta_j - \eta\,(y-y^*)z_j, \qquad
 ---
 
 *Good luck — you've got this! 🚀 Review the Master Derivation and Slide 10 example until you can do them without looking.*
+
+---
+---
+
+# 🧮 SOLVED TUTORIAL QUESTIONS (ANN) — cross-verified ✅
+
+## ⭐⭐ Tutorial 4, Q3 — Linear-activation network collapses to linear regression
+
+> This is a favourite conceptual+derivation question and directly tests Slide 17 ("why not the identity activation"). 
+
+**Setup:** A neural network with **linear activation**: each unit's output = a constant $C$ times the weighted sum of its inputs. Inputs $x_1,x_2,x_3,x_4$; 4 hidden units with weights $w_1\dots w_8$; output unit with weights $w_9\dots w_{12}$; final output $Y$.
+
+```
+x1 ─w1─┐
+x2 ─w2─┤ hidden1 ─w9 ─┐
+x1 ─w3─┐                │
+x2 ─w4─┤ hidden2 ─w10─┤
+x3 ─w5─┐                ├─► Y
+x4 ─w6─┤ hidden3 ─w11─┤
+x3 ─w7─┐                │
+x4 ─w8─┤ hidden4 ─w12─┘
+```
+
+### (i) Represent the whole network as a SINGLE unit
+Because every activation is just "multiply by C" (linear), the whole thing collapses into one linear unit. Working it out, the **single equivalent unit** has activation $C^2$ and combined weights:
+- $x_1$ coefficient: $(w_9 w_1 + w_{10}w_2)$
+- $x_2$ coefficient: $(w_3 w_9 + w_4 w_{10})$
+- $x_3$ coefficient: $(w_5 w_{11} + w_6 w_{12})$
+- $x_4$ coefficient: $(w_7 w_{11} + w_8 w_{12})$
+
+### (ii) Can it be represented by linear regression? **YES.**
+Since linear-activation layers compose into one linear function, $Y$ is a linear function of the inputs:
+$$\boxed{Y = C^2(w_9 w_1 + w_{10}w_2)x_1 + C^2(w_3 w_9 + w_4 w_{10})x_2 + C^2(w_5 w_{11}+w_6 w_{12})x_3 + C^2(w_7 w_{11}+w_8 w_{12})x_4}$$
+
+### ⭐ The key lesson (state this in any answer)
+> When all activations are **linear**, stacking layers gives **no extra power** — the multi-layer network reduces to a single linear unit, i.e. **plain linear regression**. This is exactly why real neural networks need **non-linear** activations (sigmoid, ReLU, tanh): without them, depth is pointless. *(This is the same point as Slide 17's "$\tilde W = W^{[2]}W^{[1]}$ collapse.")*

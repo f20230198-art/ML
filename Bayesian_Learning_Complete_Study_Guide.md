@@ -1,12 +1,14 @@
 # 🎲 Bayesian Learning & Inference — Complete Slide-by-Slide Study Guide
 
 > **Course:** Machine Learning (CS F464) — BITS Pilani Dubai
-> **Syllabus topic:** *Bayesian learning and inference: Bayesian Probability, Bayesian Linear Regression, Bayes Optimal Classifier, Naïve Bayes Learning*
-> **PPTs covered:**
-> - **ML_BBN.pdf** (23 slides) — Bayes Theorem, ML/MAP, Bayes Optimal Classifier, Gibbs, Bayesian Belief Networks
-> - **ML_Bayes_Decision_Tree.pdf** (slides 1–14, 32–35) — Bayesian/Naïve Bayes Classifier, Gaussian Naïve Bayes, Accuracy Metrics
-> **Reference for formulas/gaps:** CS229 Stanford Notes (Ch. 4 Generative Learning / Naive Bayes, Ch. 9.4 Bayesian statistics)
-> **Goal:** Explain *every* slide, *every* equation, *why* it works — plain-English (15-year-old level), with solved examples and exam tips.
+> **Syllabus topic (EXAM SCOPE):** *Bayesian learning and inference: Bayesian Probability, Bayesian Linear Regression, Bayes Optimal Classifier, Naïve Bayes Learning*
+> **Sources used:**
+> - **ML_BBN.pdf** — Bayes Theorem, ML/MAP, Bayes Optimal Classifier, Gibbs
+> - **ML_Bayes_Decision_Tree.pdf** (slides 1–14) — Bayesian/Naïve Bayes Classifier, Gaussian Naïve Bayes
+> - CS229 Stanford Notes (Ch. 4 Naive Bayes, Ch. 9.4 Bayesian statistics) — for Bayesian Linear Regression
+> **Goal:** Explain *every* in-scope concept, *every* equation, *why* it works — plain-English (15-year-old level), with solved examples and exam tips.
+>
+> ⚠️ **This guide is trimmed to the 4 exam topics only.** Off-syllabus material (Bayesian Belief Networks, Accuracy Metrics, Markov chains, Discriminative-vs-Generative theory) has been removed.
 
 ---
 
@@ -14,16 +16,14 @@
 
 This covers your full syllabus line. The two PPTs overlap and complement each other, so I've organized it by **topic** (matching your syllabus), and inside each topic I go **slide by slide** with the slide number labelled (e.g. `🟦 BBN Slide 4` = slide 4 of ML_BBN.pdf; `🟩 BDT Slide 8` = slide 8 of ML_Bayes_Decision_Tree.pdf).
 
-**Reading order (recommended):**
+**Reading order (recommended) — matches the 4 syllabus topics:**
 1. PART 1 — Bayesian Probability (the foundation: Bayes theorem, prior/likelihood/posterior, ML vs MAP)
 2. PART 2 — Naïve Bayes Learning (the main classifier + full worked example)
 3. PART 3 — Bayes Optimal Classifier & Gibbs Algorithm
-4. PART 4 — Bayesian Belief Networks (BBN) — with the famous burglar-alarm example
-5. PART 5 — **Bayesian Linear Regression** (from CS229 — not in the PPT but on your syllabus!)
-6. PART 6 — Accuracy Metrics (Jaccard, Precision/Recall/F1, Log-Loss) — likely a numerical exam question
-7. The **Exam Cheat-Sheet** at the end
+4. PART 5 — **Bayesian Linear Regression** (from CS229 — on your syllabus!)
+5. The **Exam Cheat-Sheet** at the end
 
-> 🎯 **Highest-yield for exams:** (a) Naïve Bayes worked example (PlayTennis), (b) MAP cancer example, (c) Bayes Optimal worked example, (d) Bayesian Belief Network probability calculations, (e) Precision/Recall/F1 from a confusion matrix. I've solved all of these fully.
+> 🎯 **Highest-yield for exams:** (a) Naïve Bayes worked example (PlayTennis), (b) MAP cancer example, (c) Bayes Optimal worked example, (d) Bayesian Linear Regression / MAP = regularization. I've solved all of these fully.
 
 ---
 
@@ -33,7 +33,7 @@ All of Bayesian learning rests on a single sentence:
 
 > **"Update what you believe (prior) using new evidence (data) to get a better belief (posterior)."**
 
-The math tool that does this is **Bayes' Theorem**. Everything else — Naïve Bayes, MAP, Bayes Optimal, Belief Networks — is just Bayes' Theorem applied in clever ways. If you understand Bayes' theorem deeply, the rest is variations on a theme.
+The math tool that does this is **Bayes' Theorem**. Everything else — Naïve Bayes, MAP, Bayes Optimal, Bayesian Regression — is just Bayes' Theorem applied in clever ways. If you understand Bayes' theorem deeply, the rest is variations on a theme.
 
 The "duck test" sums up the philosophy (BDT Slide 5):
 > *"If it walks like a duck and quacks like a duck, then it is **probably** a duck."*
@@ -43,32 +43,6 @@ Notice the word **probably**. Bayesian classifiers never say "this IS a duck" �
 ---
 
 # PART 1 — BAYESIAN PROBABILITY (the foundation)
-
-## 🟩 BDT Slides 3–4 — Discriminative vs Generative Models
-
-There are **two ways** to build a probabilistic classifier. Know the difference — it's a classic exam question.
-
-### Discriminative model (BDT Slide 3)
-- Directly learns **P(C | X)** = "given the features X, what's the probability of each class C?"
-- Reads as: *"They showed me a fruit (X). What's the probability it's an apple (C)?"*
-- It draws a boundary between classes directly. Example: Logistic Regression.
-- Diagram: features $x_1 \dots x_n$ go IN → one box → out come $P(c_1|x), P(c_2|x), \dots$
-
-### Generative model (BDT Slide 4)
-- Learns **P(X | C)** = "given the class C, what do its features look like?" — and also P(C).
-- Reads as: *"If this fruit is an apple (C), what's the probability it has these features (X)?"*
-- It builds a separate model **per class** (one for apples, one for oranges...), each describing what that class's data looks like. Then uses Bayes' theorem to flip it into P(C|X).
-- Diagram: there's a separate "Generative Probabilistic Model" box for each class.
-
-> 💡 **Analogy:** A *discriminative* model is a bouncer who learned the single rule "tall people get in." A *generative* model is a person who studied what regulars look like AND what gatecrashers look like, then for each new arrival asks "do they look more like a regular or a gatecrasher?" Naïve Bayes is **generative**.
-
-| | Discriminative | Generative |
-|---|---|---|
-| Learns | $P(C\mid X)$ directly | $P(X\mid C)$ and $P(C)$ |
-| Example | Logistic Regression | **Naïve Bayes**, GDA |
-| Question it answers | "Which class, given features?" | "What features, given each class?" then flips via Bayes |
-
----
 
 ## 🟩 BDT Slide 5 — What is a Bayesian Classifier? (Properties)
 
@@ -256,7 +230,7 @@ In words: **for each class, multiply together the prior and all the per-feature 
 For each class $c_i$:
 - **Estimate the prior:** $\hat P(C=c_i)$ = (number of examples in class $c_i$) ÷ (total examples).
 - **Estimate the likelihoods:** for every attribute value $x_{jk}$ of every attribute $X_j$:
-$$\hat P(X_j = x_{jk}\mid C=c_i) = \frac{\text{# examples with } X_j=x_{jk}\text{ AND class }c_i}{\text{# examples with class } c_i}$$
+$$\hat P(X_j = x_{jk}\mid C=c_i) = \frac{\text{\# examples with } X_j=x_{jk}\text{ AND class }c_i}{\text{\# examples with class } c_i}$$
 - **Output:** **conditional probability tables (CPTs)** — one lookup table per attribute.
 
 ### Phase 2 — Test Phase (classify a new instance $\mathbf{X}' = (a_1', \dots, a_n')$)
@@ -463,154 +437,6 @@ It's **expensive**: you must compute the posterior for *every* hypothesis in $H$
 
 ---
 
-# PART 4 — BAYESIAN BELIEF NETWORKS (BBN)
-
-## 🟦 BBN Slide 11 — What is a Bayesian Belief Network?
-
-### The motivation
-Naïve Bayes assumes **ALL** features are independent (too strong, often wrong). The full joint distribution makes **no** independence assumptions (too expensive). A **Bayesian Belief Network (BBN)** is the smart middle ground: it lets you specify *exactly which* variables depend on which others — capturing *some* dependencies without needing the full giant table.
-
-### Definition
-A BBN (a.k.a. **belief network / Bayes net**) is a **Directed Acyclic Graph (DAG)**, written as a pair $\langle V, E\rangle$:
-- **$V$ = vertices (nodes):** each is a random variable.
-- **$E$ = directed edges (arrows):** each arrow shows **direct dependence** (cause → effect). **No loops/cycles allowed** ("acyclic").
-
-Each node stores:
-1. The **name** of its random variable.
-2. A **Conditional Probability Table (CPT)** — the probability of this variable's values for every combination of its **parents'** values.
-
-### Two components of a BBN (memorize):
-1. **The graph structure** = the conditional independence assumptions (who depends on whom).
-2. **The numerical probabilities** = the CPTs (for each variable given its parents).
-
-> 💡 **Analogy:** A BBN is a "cause-and-effect map." Arrows point from causes to effects. "Burglary → Alarm" means a burglary can *cause* the alarm. The CPT at "Alarm" says how likely the alarm is for each combination of its causes (Burglary, Earthquake).
-
----
-
-## 🟦 BBN Slide 12 — Conditional Independence (formal definition)
-
-> $X$ is **conditionally independent** of $Y$ given $Z$ if, *once you know $Z$*, the value of $Y$ tells you nothing more about $X$:
-$$P(X = x_i \mid Y=y_j, Z=z_k) = P(X=x_i\mid Z=z_k) \quad\forall\, x_i, y_j, z_k$$
-Compactly:
-$$\boxed{P(X\mid Y, Z) = P(X\mid Z)}$$
-
-> 💡 **Example:** Your "wet grass" ($X$) and "carrying an umbrella" ($Y$) seem related — but only because both depend on "rain" ($Z$). **Once you know it rained**, knowing whether someone has an umbrella tells you nothing extra about whether the grass is wet. So grass ⊥ umbrella **given** rain. That's conditional independence.
-
----
-
-## 🟦 BBN Slide 13 — The Chain Rule for Bayes Nets + Simple Structures
-
-### ⭐ The master formula (factorization)
-A Bayes net says: the full joint probability = product of each variable given **only its parents**:
-$$\boxed{P(X_1, X_2, \dots, X_N) = \prod_{i} P(X_i \mid \text{parents}(X_i))}$$
-This is the whole power of BBNs: it turns a giant joint distribution into a product of small, manageable tables.
-
-### Structure 1: "Common effect" (A → C ← B)
-Graph: A and B both point into C.
-$$P(A,B,C) = P(C\mid A,B)\,P(A)\,P(B)$$
-A and B are independent causes; C depends on both. *(C has no value of its own without A,B.)*
-
-### Structure 2: Absolute independence (A, B, C with no edges)
-No arrows at all → everything independent:
-$$P(A,B,C) = P(A)\,P(B)\,P(C)$$
-
----
-
-## 🟦 BBN Slide 14 — "Common cause" structure (A → B, A → C)
-
-Graph: A points to both B and C.
-$$P(A,B,C) = P(B\mid A)\,P(C\mid A)\,P(A)$$
-- **B and C are conditionally independent given A.**
-- Example: A = a disease; B and C = two symptoms. The symptoms are correlated in general, but **given that you have the disease**, the two symptoms occur independently.
-
-> 💡 **The three basic shapes to recognize:**
-> - **Common effect** (A→C←B): two causes, one effect ("explaining away").
-> - **Common cause** (B←A→C): one cause, two effects (effects independent given cause).
-> - **Chain** (A→B→C): a causal sequence.
-
----
-
-## 🟦 BBN Slides 15–20 — The Burglar Alarm Example ⭐⭐⭐
-
-> THE canonical Bayes net exam problem. Learn the network and both calculations.
-
-### 🟦 BBN Slides 15–16 — The story & variables
-You install a burglar alarm. It detects burglaries but also reacts to earthquakes. Two neighbours, John and Mary, call you if they hear it (John sometimes calls for other reasons; Mary sometimes misses it). Goal: estimate the probability of a burglary given who called.
-
-**5 binary variables:**
-- **B** = Burglary, **E** = Earthquake, **A** = Alarm, **J** = John calls, **M** = Mary calls.
-
-**Why a Bayes net?** The full joint distribution needs $2^5 = 32$ probabilities. The Bayes net needs far fewer by exploiting independence.
-
-### 🟦 BBN Slide 17 — The network structure
-Causal ordering: {Earthquake, Burglary} → {Alarm} → {John, Mary}.
-```
-   Burglary        Earthquake
-        \             /
-         ↘           ↙
-            Alarm
-          ↙        ↘
-   JohnCalls      MaryCalls
-```
-- Burglary & Earthquake both cause the Alarm.
-- The Alarm causes John and Mary to call.
-- **Key independence:** John and Mary call based only on the **Alarm** — they don't care directly about burglaries/earthquakes. And John/Mary are independent of each other given the Alarm.
-
-### 🟦 BBN Slide 18 — The Conditional Probability Tables (CPTs)
-Each node has a CPT with $2^p$ entries ($p$ = number of parents). Probabilities come from expert knowledge, data, or both.
-
-| $P(B)$ | $P(E)$ |
-|---|---|
-| 0.001 | 0.002 |
-
-**Alarm** (2 parents → 4 rows):
-| B | E | $P(A\mid B,E)$ |
-|---|---|---|
-| T | T | 0.95 |
-| T | F | 0.94 |
-| F | T | 0.29 |
-| F | F | 0.001 |
-
-| A | $P(J\mid A)$ | | A | $P(M\mid A)$ |
-|---|---|---|---|---|
-| T | 0.90 | | T | 0.70 |
-| F | 0.05 | | F | 0.01 |
-
-### 🟦 BBN Slide 19 — Calculation 1: a full joint probability ⭐
-**Q:** Probability that the alarm sounded, but NO burglary and NO earthquake, and both John and Mary call?
-i.e. find $P(j \wedge m \wedge a \wedge \neg b \wedge \neg e)$.
-
-Use the chain rule (each variable given its parents):
-$$P(j, m, a, \neg b, \neg e) = P(j\mid a)\,P(m\mid a)\,P(a\mid \neg b, \neg e)\,P(\neg b)\,P(\neg e)$$
-Plug in the CPT numbers:
-$$= 0.90 \times 0.70 \times 0.001 \times (1 - 0.001) \times (1 - 0.002)$$
-$$= 0.90 \times 0.70 \times 0.001 \times 0.999 \times 0.998 = \boxed{0.00062}$$
-
-> 💡 **The recipe for "find the probability of this exact combination of all variables":** multiply each variable's CPT entry (using its parents' values). For a value that's "true" use the table value; for "false" ($\neg$) use $1 - $ (table value). Here $P(\neg b) = 1 - 0.001 = 0.999$ and $P(\neg e)=1-0.002=0.998$.
-
-### 🟦 BBN Slide 20 — Calculation 2: marginal probability $P(J)$ (John calls)
-**Q:** What's the overall probability John calls (regardless of everything else)?
-
-Logic: John calls based on the Alarm, so first we need $P(\text{alarm is true})$, then combine.
-$$P(j) = P(j\mid a)P(a) + P(j\mid \neg a)P(\neg a)$$
-where $P(a)$ = total probability the alarm goes off, found by summing over all B,E combinations:
-$$P(a) = \sum_{B,E} P(a\mid B,E)P(B)P(E) \approx 0.00252$$
-Then:
-$$P(j) = 0.90 \times 0.00252 + 0.05 \times (1 - 0.00252) \approx 0.90(0.00252) + 0.05(0.9974) = \boxed{0.0521}$$
-
-> 💡 This is **marginalization** = "summing out" the variables you don't care about (here B, E, A) to get the probability of just the one you want (J). It answers "how often does John call in general?"
-
----
-
-## 🟦 BBN Slide 21 — Why Bayes Nets Save So Much (the payoff)
-
-- **Unconstrained joint distribution** of $n$ binary variables needs $O(2^n)$ probabilities (exponential — explodes fast).
-- **A Bayes net** where each node has at most $k$ parents needs only $O(n\,2^k)$ probabilities (linear in $n$!).
-
-> 💡 **The big win:** For the alarm example, the full joint needs $2^5 = 32$ numbers. The Bayes net needs only $1+1+4+2+2 = 10$ numbers. By declaring which variables are independent, we replace one giant table with a few small ones. **This is the entire reason Bayes nets exist.**
-
----
-
 # PART 5 — BAYESIAN LINEAR REGRESSION ⭐
 *(On your syllabus, but NOT in the PPTs — filled in from CS229 §9.4)*
 
@@ -651,63 +477,6 @@ A common choice of prior is a Gaussian centered at zero: $\theta \sim \mathcal{N
 
 ---
 
-# PART 6 — CLASSIFICATION ACCURACY METRICS
-*(BDT Slides 32–35 — likely a numerical exam question, also matches your PYQ Q2 confusion matrix!)*
-
-## 🟩 BDT Slide 32 — The setup
-Train a model on the **train set**, then test on a held-out **test set**. Compare:
-- **Actual labels** $y$ (the truth) vs **Predicted labels** $\hat y$ (the model's guesses).
-Accuracy metrics measure how close $\hat y$ is to $y$.
-
-## 🟩 BDT Slide 33 — Jaccard Index
-Measures overlap between actual set $y$ and predicted set $\hat y$:
-$$J(y, \hat y) = \frac{|y \cap \hat y|}{|y \cup \hat y|} = \frac{|y \cap \hat y|}{|y| + |\hat y| - |y \cap \hat y|}$$
-**Worked example from slide:** if 8 labels match out of 10 actual + 10 predicted:
-$$J = \frac{8}{10 + 10 - 8} = \frac{8}{12} = 0.66$$
-- $J = 1.0$ → perfect (sets identical). $J = 0.0$ → no overlap. **Higher = better.**
-
-## 🟩 BDT Slide 34 — Confusion Matrix, Precision, Recall, F1 ⭐⭐⭐
-> **This is your PYQ Q2!** Learn these four formulas.
-
-### The four cells of a confusion matrix
-| | | **Predicted** | |
-|---|---|---|---|
-| | | Positive | Negative |
-| **Actual** | Positive | **TP** (true positive) | **FN** (false negative) |
-| | Negative | **FP** (false positive) | **TN** (true negative) |
-
-- **TP** = correctly predicted positive ("said yes, was yes")
-- **TN** = correctly predicted negative ("said no, was no")
-- **FP** = wrongly predicted positive ("said yes, was no") — *false alarm*
-- **FN** = wrongly predicted negative ("said no, was yes") — *miss*
-
-### The formulas (MEMORIZE)
-$$\boxed{\text{Precision} = \frac{TP}{TP + FP}} \qquad \boxed{\text{Recall (Sensitivity)} = \frac{TP}{TP + FN}}$$
-$$\boxed{\text{F1-score} = 2 \times \frac{\text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}}}$$
-
-### Plain meanings
-- **Precision** = "of all the times I *predicted* positive, how often was I right?" (Avoids false alarms.)
-- **Recall (Sensitivity)** = "of all the *actual* positives, how many did I catch?" (Avoids misses.)
-- **F1-score** = the **harmonic mean** of precision and recall — a single balanced score. High only when *both* are high. Ranges 0 (bad) → 1 (perfect).
-
-### Worked example (from the slide's confusion matrix)
-Churn=1 is positive. TP=6, FN=9, FP=1, TN=24.
-- For Churn=1: Precision $= 6/(6+1) = 0.86$, Recall $= 6/(6+9) = 0.40$, F1 $= 2(0.86\times0.40)/(0.86+0.40) = 0.55$
-- For Churn=0: Precision $0.73$, Recall $0.96$, F1 $0.83$
-- **Average accuracy ≈ 0.72**
-
-> ⭐ **Multi-class tip (your PYQ Q2 has 3 fruits):** For each class, treat it as "positive" and everything else as "negative." Then TP = that class's diagonal cell; FP = sum of its column minus TP; FN = sum of its row minus TP. Compute precision/recall/F1 per class, then average. Do this once per class.
-
-## 🟩 BDT Slide 35 — Log Loss (for probability outputs)
-Used when the classifier outputs a **probability** (between 0 and 1), not a hard label:
-$$\text{LogLoss} = -\frac{1}{n}\sum \big(y\,\log(\hat y) + (1-y)\log(1-\hat y)\big)$$
-- $y$ = actual label (0 or 1), $\hat y$ = predicted probability.
-- **LOWER is better** (0 = perfect). It heavily punishes confident-but-wrong predictions (e.g. predicting 0.99 when truth is 0).
-
-> 💡 This is the same **cross-entropy** formula from logistic regression / neural networks! "Log loss" and "binary cross-entropy" are two names for the same thing.
-
----
-
 # 📝 EXAM CHEAT-SHEET (last-minute revision)
 
 ## The formulas you MUST know
@@ -721,39 +490,28 @@ $$\text{LogLoss} = -\frac{1}{n}\sum \big(y\,\log(\hat y) + (1-y)\log(1-\hat y)\b
 | **Laplace/m-smoothing** | $\hat P = \dfrac{n_c + mp}{n + m}$ (avoids zero probabilities) |
 | **Gaussian NB likelihood** | $\dfrac{1}{\sqrt{2\pi}\sigma}\exp\!\big(-\frac{(x-\mu)^2}{2\sigma^2}\big)$ |
 | **Bayes Optimal** | $\arg\max_{v_j}\sum_{h_i} P(v_j\mid h_i)P(h_i\mid D)$ |
-| **Bayes net factorization** | $P(X_1,\dots,X_N) = \prod_i P(X_i\mid \text{parents}(X_i))$ |
 | **MAP regression** | $\arg\max_\theta \prod_i p(y^{(i)}\mid x^{(i)},\theta)\,p(\theta)$ = MLE + prior = regularization |
-| **Precision** | $TP/(TP+FP)$ |
-| **Recall** | $TP/(TP+FN)$ |
-| **F1** | $2\,PR/(P+R)$ |
-| **Jaccard** | $\lvert y\cap\hat y\rvert / \lvert y\cup\hat y\rvert$ |
-| **Log Loss** | $-\frac1n\sum [y\log\hat y + (1-y)\log(1-\hat y)]$ |
 
 ## Concept one-liners
-- **Discriminative** learns $P(C\mid X)$ directly; **Generative** learns $P(X\mid C)$ & $P(C)$ then flips via Bayes. Naïve Bayes is generative.
 - **"Naïve"** = assumes features are conditionally independent given the class (lets us multiply per-feature probabilities).
 - **MAP** = ML + prior. They agree when priors are uniform.
 - **Zero-probability problem:** one unseen value → whole product = 0. Fix with **smoothing**.
 - **Bayes Optimal** = weighted vote of ALL hypotheses (theoretical best, expensive). **Gibbs** = pick one random hypothesis (cheap, ≤ 2× optimal error).
-- **Bayes net** = DAG capturing *some* dependencies; cuts probabilities from $O(2^n)$ to $O(n2^k)$.
-- **Conditional independence** $P(X\mid Y,Z)=P(X\mid Z)$: given $Z$, $Y$ adds nothing about $X$.
 - **Bayesian regression:** $\theta$ is random; Gaussian prior on $\theta$ = $\ell_2$ regularization = less overfitting.
-- **Precision** = don't cry wolf; **Recall** = don't miss the wolf; **F1** = balance both.
 
-## Likely exam questions (based on slides + your PYQ)
+## Likely exam questions (the 4 syllabus topics)
 1. **Naïve Bayes on PlayTennis** (or similar table) — classify a new instance. ⭐ (BDT 10–12)
 2. **MAP cancer-test calculation** — apply Bayes, explain base-rate. ⭐ (BBN 5)
 3. **Bayes Optimal Classifier** — combine hypothesis votes, show it can differ from MAP. ⭐ (BBN 8–9)
-4. **Bayesian Belief Network** — draw/interpret the graph, compute a joint or marginal probability (burglar alarm style). ⭐ (BBN 17–20)
-5. **Confusion matrix** — compute Precision, Recall, F1 (your PYQ Q2!). ⭐ (BDT 34)
-6. **Explain Naïve assumption / why it works / zero-probability fix.** (BDT 8, 13)
-7. **Difference: ML vs MAP, Discriminative vs Generative, Bayes Optimal vs Gibbs.** (definitions)
-8. **Derive/explain Bayes' theorem** and name posterior/likelihood/prior/evidence. (BBN 3, BDT 6)
-9. **Gaussian Naïve Bayes** for continuous features. (BDT 14)
+4. **Explain Naïve assumption / why it works / zero-probability fix.** (BDT 8, 13)
+5. **Difference: ML vs MAP; Bayes Optimal vs Gibbs.** (definitions)
+6. **Derive/explain Bayes' theorem** and name posterior/likelihood/prior/evidence. (BBN 3, BDT 6)
+7. **Gaussian Naïve Bayes** for continuous features. (BDT 14)
+8. **Bayesian Linear Regression** — MAP estimate, Gaussian prior = regularization. ⭐
 
 ---
 
-*Good luck! 🍀 Master the 5 worked examples (PlayTennis, Cancer MAP, Bayes Optimal vote, Burglar Alarm, Confusion Matrix) and you've covered the bulk of the marks.*
+*Good luck! 🍀 Master the worked examples (PlayTennis, Cancer MAP, Bayes Optimal vote, Gaussian NB, Bayesian Regression / MAP=regularization) and you've covered the bulk of the marks.*
 
 ---
 ---
@@ -823,52 +581,4 @@ B-score $>$ A-score → **X2 = 12 belongs to class B** ✅
 
 ---
 
-## ⭐⭐ Tutorial 5, Q2 — Bayesian Belief Network (E → S ← M → B)
-
-**Network:** E and M both point to S; M also points to B. (So S has parents {E, M}; B has parent {M}.)
-**CPTs:** P(+e)=0.4; P(+m)=0.1; P(+b\|+m)=1.0, P(+b\|−m)=0.1; and a full P(S\|E,M) table.
-
-### (a) Compute P(−e, −s, −m, −b)
-Use the chain rule (each variable given its parents):
-$$P(-e,-s,-m,-b) = P(-e)\,P(-m)\,P(-s\mid -e,-m)\,P(-b\mid -m)$$
-Plug in: P(−e)=0.6, P(−m)=0.9, P(−s\|−e,−m)=0.9 (from the table row −e,−m,−s), P(−b\|−m)=0.9:
-$$= 0.6 \times 0.9 \times 0.9 \times 0.9 = \boxed{0.4374}$$ ✅
-
-### (b) Compute P(+m | +b) — uses Bayes' theorem
-$$P(+m\mid +b) = \frac{P(+b\mid +m)\,P(+m)}{P(+b)}$$
-First find the evidence P(+b) by summing over M:
-$$P(+b) = P(+b\mid +m)P(+m) + P(+b\mid -m)P(-m) = (1.0)(0.1) + (0.1)(0.9) = 0.19$$
-Then:
-$$P(+m\mid +b) = \frac{(1.0)(0.1)}{0.19} = \boxed{0.5263}$$ ✅
-
-> 💡 **The two patterns to recognize:** (a) "find the probability of a full specific combination" → multiply each node's CPT entry using its parents (chain rule). (b) "find P(cause \| effect)" → Bayes' theorem, and compute the denominator P(effect) by summing over the hidden parent.
-
----
-
-## ⭐⭐ Tutorial 5, Q3 / PYQ Q3(a)-style — Markov Chain (share purchasing)
-
-> *(Markov chains aren't in your 5 official topics, but this exact question appears on your PYQ and Tutorial 5, so here it is.)*
-
-**Problem:** Mr. X buys share A today. Transition probabilities given. Find P(buys A two days from now).
-
-### Step 1 — Build the transition matrix P (columns = today, rows = tomorrow)
-$$P = \begin{bmatrix} 0.6 & 0.4 & 0.2 \\ 0.3 & 0.3 & 0.5 \\ 0.1 & 0.3 & 0.3 \end{bmatrix}$$
-*(Column 1 = "if A today": 0.6 A, 0.3 B, 0.1 C; etc. Each column sums to 1.)*
-
-### Step 2 — Initial state vector (A today)
-$$x^{(0)} = \begin{bmatrix} 1 \\ 0 \\ 0 \end{bmatrix}$$
-
-### Step 3 — One day forward: $x^{(1)} = P x^{(0)}$
-$$x^{(1)} = \begin{bmatrix} 0.6 \\ 0.3 \\ 0.1 \end{bmatrix}$$
-
-### Step 4 — Two days forward: $x^{(2)} = P x^{(1)}$
-$$x^{(2)} = \begin{bmatrix} 0.6(0.6)+0.4(0.3)+0.2(0.1) \\ 0.3(0.6)+0.3(0.3)+0.5(0.1) \\ 0.1(0.6)+0.3(0.3)+0.3(0.1) \end{bmatrix} = \begin{bmatrix} 0.5 \\ 0.32 \\ 0.18 \end{bmatrix}$$
-
-### ⭐ Answer: P(buys share A in 2 days) = **0.5 (50%)** ✅
-
-> 💡 **The recipe:** start with a one-hot vector for today's state, then multiply by the transition matrix **once per day**. After $t$ multiplications, read off the probability of the state you want. (This is the same "matrix × vector, repeated" idea as Markov decision processes and PageRank.)
-
----
-
-## 📌 Bonus — PYQ Q3(a) "Tesla/Apple/Amazon" (same Markov method)
-The PYQ has a 3-stock version: Ms. Y invests in Tesla today; you're given the day-to-day switching probabilities between Tesla, Apple, Amazon, and asked for P(invests in Apple **two days from now**). **Identical method:** build the 3×3 transition matrix from the percentages, set $x^{(0)}$ = (Tesla=1, Apple=0, Amazon=0), compute $x^{(2)} = P\,P\,x^{(0)}$, and read off the Apple entry. Just be careful to put each "from→to" probability in the right cell (columns = the state you're coming from).
+*That's the full in-scope set: Bayesian Probability, Naïve Bayes (incl. Gaussian), Bayes Optimal Classifier (+ Gibbs), and Bayesian Linear Regression. Master the worked examples above and you've covered the syllabus.*

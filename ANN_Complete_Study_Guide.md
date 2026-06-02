@@ -358,6 +358,41 @@ This is gorgeous: the slope of the sigmoid is computed *from its own output* —
 
 ---
 
+# 🟦 Slide 13b — When is ANN the right tool? (Most appropriate problems) ⭐
+
+ANN works best when the problem has these characteristics (a classic exam list-question):
+
+- **Instances are described by many attribute–value pairs** (lots of features).
+- **The target output may be discrete-valued, real-valued, or a vector** (ANNs are flexible about output type).
+- **Training examples may contain errors / noise** — ANNs are robust to noisy data.
+- **Long training times are acceptable** (training is slow…).
+- …but **fast evaluation of the learned target function is needed** (once trained, prediction is quick).
+
+> 💡 Memory hook: *many features, any output type, noise-tolerant, slow to train but fast to use.*
+
+---
+
+# 🟦 Slide 13c — Network Connection Types & Types of Learning
+
+**Connection structures:**
+
+| Type | Description |
+|---|---|
+| **Single-layer feed-forward** | Only an input and an output layer — no hidden layer. Data flows one way. |
+| **Multilayer (feed-forward)** | Has one or more **hidden layers** between input and output. |
+| **Single-node with own feedback** | A neuron whose output loops back into itself (a feedback connection). |
+| **Single-layer recurrent** | Outputs feed back as inputs (loops), but no hidden layer. |
+| **Multilayer recurrent** | Recurrent network **with** hidden layers — feedback loops + hidden layers. |
+
+> A **feed-forward** network has no loops; a **recurrent** network has feedback connections (output fed back as input).
+
+**Two types of learning in a neural network:**
+
+1. **Parameter learning** — updates the **weights** (and biases). This is what backprop/gradient descent does.
+2. **Structure learning** — changes the **network structure** itself (number of processing elements/neurons and their connection types).
+
+---
+
 # 🟦 Slide 14 — Feed-Forward Neural Network (FFNN) — Part 1
 
 A **Feed-Forward Neural Network** is just a tidy, general MLP where data flows **one direction only**: input → hidden layers → output (never backwards during prediction). "Feed-forward" = no loops.
@@ -555,6 +590,26 @@ A list of common activation functions $f(x)$ and their derivatives $f'(x)$ (you 
 
 > ⭐ **Exam must-knows:** the **sigmoid derivative** $f(1-f)$ and the **tanh derivative** $1-f^2$. These show up in derivations.
 
+### ➕ Binary vs Bipolar Sigmoid + the steepness parameter λ (from class notes)
+
+Many textbooks/handwritten notes write the sigmoid with a **steepness parameter $\lambda$** (also called the *gain* or *slope* parameter). Two flavours:
+
+**1. Binary sigmoid** (a.k.a. logistic / unipolar) — output range $(0, 1)$:
+$$f(x) = \frac{1}{1 + e^{-\lambda x}}, \qquad f'(x) = \lambda\, f(x)\,[1 - f(x)]$$
+
+**2. Bipolar sigmoid** — output range $(-1, +1)$:
+$$f(x) = \frac{2}{1 + e^{-\lambda x}} - 1 = \frac{1 - e^{-\lambda x}}{1 + e^{-\lambda x}}, \qquad f'(x) = \frac{\lambda}{2}\,[1 + f(x)]\,[1 - f(x)]$$
+
+> 💡 **What $\lambda$ does:** it controls **how steep** the S-curve is. Large $\lambda$ → the curve becomes almost a vertical step (sharp, decisive); small $\lambda$ → a gentle, gradual slope. (When $\lambda = 1$ the binary sigmoid is exactly the standard one above, and the bipolar sigmoid is exactly $\tanh(x/2)$ in shape.) In most exam problems $\lambda = 1$ unless stated otherwise.
+
+> 💡 **Bipolar sigmoid = rescaled tanh.** Notice the bipolar sigmoid is just the tanh-shaped curve squashed into $(-1,1)$. Use **binary** when you want a probability/0–1 output, **bipolar** when you want a signed −1..+1 output.
+
+**Mini worked example (from class notes):** if $\text{net} = 0.53$ and $\lambda = 1$:
+- Binary sigmoid: $f = \dfrac{1}{1+e^{-0.53}} = \mathbf{0.625}$
+- Bipolar sigmoid: $f = \dfrac{2}{1+e^{-0.53}} - 1 = \mathbf{0.259}$
+
+(Same input, two different output ranges — that's the only difference.)
+
 ---
 
 # 🟦 Slide 23 — Training a Neural Network (Part 1): Gradient Descent
@@ -591,6 +646,65 @@ $$\boxed{\theta_{t+1} = \theta_t - \eta\, \nabla\theta_t}$$
 - The **minus sign** is crucial: gradient points uphill, we subtract it to go downhill.
 
 > 💡 **Analogy:** You're blindfolded on a hill and want the lowest point. You feel the slope under your feet (gradient), take a small step downhill (learning rate $\eta$), feel again, step again. Eventually you reach the bottom (minimum loss).
+
+---
+
+# ➕ Slide 23b — Epoch, Iteration & Batch (from class notes) ⭐
+
+These three words describe **how the training data is fed in** during gradient descent. Examiners love a quick numerical on this.
+
+| Term | Meaning | Decided by |
+|---|---|---|
+| **Epoch** | One **full pass** through the entire dataset | dataset size |
+| **Iteration** | One **weight-update step** (one gradient computed + one update) | batch size |
+| **Batch** | The **subset of data** used in one iteration | batch size |
+
+### The key formula
+$$\boxed{\text{Iterations per epoch} = \frac{\text{dataset size}}{\text{batch size}}} \qquad\Longrightarrow\qquad \text{Total iterations} = \text{Iterations per epoch} \times \text{number of epochs}$$
+
+### ⭐ Worked example (from class notes)
+**Given:** 1000 training samples, batch size = 100, 5 epochs. Find total iterations.
+$$\text{Iterations per epoch} = \frac{1000}{100} = 10$$
+$$\text{Total iterations} = 10 \times 5 = \boxed{50}$$
+
+> 💡 **One-line intuition:** an *epoch* = "I've seen all my data once." An *iteration* = "I updated my weights once." If your batch is smaller than the dataset, you update several times per epoch.
+
+---
+
+# ➕ Slide 23c — The 3 Types of Gradient Descent (from class notes) ⭐⭐
+
+All three use the same downhill rule $w = w - \eta\nabla L(w)$ — they **differ only in how much data they use per update.**
+
+| Type | Data used per update | Update rule | Pros | Cons |
+|---|---|---|---|---|
+| **Batch GD** | The **entire** dataset | $w = w - \eta\,\nabla L(w)$ | Very accurate/stable gradient | **Slow** for large datasets |
+| **Stochastic GD (SGD)** | **One** sample at a time | $w = w - \eta\,\nabla L_i(w)$ | Fast, updates often | **Noisy**, path zig-zags, unstable |
+| **Mini-Batch GD** | A **small group** (e.g. 32, 64) | $w = w - \eta\,\frac{1}{m}\sum_{i=1}^{m}\nabla L_i(w)$ | Stable **and** efficient — best of both | must pick batch size $m$ |
+
+- **Batch:** use *all* samples → compute the average gradient → update weights *once*. Smooth but slow.
+- **SGD:** sample 1 → update, sample 2 → update, … Very fast but the loss jumps around on its way down ("convergence jump").
+- **Mini-Batch:** process the data in small groups (samples 1–32 → update, 33–64 → update, …). Smoother than SGD, faster than Batch.
+
+> ⭐ **Rule of thumb (exam one-liner):** **Simple ML → Batch GD. Big data → SGD. Neural networks → Mini-Batch (usually with Adam).** In real deep learning we mostly use **mini-batch** because it's the most stable *and* fast.
+
+---
+
+# ➕ Slide 23d — Advanced Optimizers: Momentum, RMSprop, Adam (from class notes) ⭐
+
+Plain gradient descent zig-zags and can be slow. These optimizers improve *how* the step is taken.
+
+### 1. Momentum
+Normal GD zig-zags a lot. **Momentum** adds "velocity" so each update **remembers the previous direction** — this reduces oscillation and speeds things up (like a ball rolling downhill gaining speed).
+$$v_t = \beta\, v_{t-1} + \eta\,\nabla L(w), \qquad w = w - v_t$$
+($\beta$ ≈ 0.9 is the momentum coefficient — how much of the past direction to keep.)
+
+### 2. RMSprop
+**Adjusts the learning rate separately for each weight.** Some weights need big updates, some need small ones. It keeps a **moving average of squared gradients** and automatically **shrinks the step** when gradients are large, and **grows it** when gradients are small. Good when training is unstable or gradients vary a lot.
+
+### 3. Adam (= Momentum + RMSprop)
+**Adam** combines both ideas: the **momentum** (remembering past direction) **+** the **adaptive per-weight learning rate** of RMSprop. It's the **default optimizer for neural networks** today.
+
+> ⭐ **Exam cheat-line:** *Momentum = remembers direction (less zig-zag). RMSprop = per-weight adaptive learning rate. Adam = Momentum + RMSprop (the go-to for NNs).*
 
 ---
 
@@ -886,6 +1000,10 @@ $$\beta_j \leftarrow \beta_j - \eta\,(y-y^{*})z_j, \qquad
 | **Sigmoid+CE output gradient** | $\dfrac{\partial J}{\partial b} = y - y^{*}$ |
 | Gradient descent update | $\theta_{t+1} = \theta_t - \eta\nabla\theta_t$ |
 | Perceptron update | $w \leftarrow w + x$ (pos. wrong), $w \leftarrow w - x$ (neg. wrong) |
+| Bipolar sigmoid | $\dfrac{2}{1+e^{-\lambda x}} - 1$ (range −1..+1) |
+| **Iterations per epoch** | dataset size ÷ batch size |
+| Total iterations | (iter per epoch) × epochs |
+| Momentum | $v_t = \beta v_{t-1} + \eta\nabla L$; $\;w = w - v_t$ |
 
 ### Decision-boundary table (super common question)
 | Hidden layers | Capability |
@@ -903,6 +1021,10 @@ $$\beta_j \leftarrow \beta_j - \eta\,(y-y^{*})z_j, \qquad
 6. **Build AND/OR with an MP neuron** (choose threshold) → Slide 5.
 7. **What is the bias and why use the bias trick?** → Slide 8.
 8. **State & explain the perceptron learning rule** → Slide 9.
+9. **Compute total iterations** given dataset size, batch size, epochs → Slide 23b. ⭐
+10. **Batch vs SGD vs Mini-Batch GD** — differences/pros/cons → Slide 23c.
+11. **Momentum / RMSprop / Adam** — what each adds → Slide 23d.
+12. **Binary vs bipolar sigmoid** + steepness parameter λ → Slide 22.
 9. **Prove the sigmoid derivative** $\sigma'=\sigma(1-\sigma)$ → Slide 13.
 
 ---

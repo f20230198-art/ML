@@ -239,6 +239,21 @@ Take the **single biggest** absolute difference (instead of summing them).
 
 ---
 
+# 🟦 Slide 13b — K-means Objective Function $J$ ⭐
+
+K-means formally tries to **minimise the total squared distance** between each data point and the centroid of the cluster it belongs to:
+
+$$J = \sum_{i=1}^{K}\ \sum_{x \in C_i}\ \lVert x - \mu_i \rVert^2$$
+
+- $K$ = number of clusters
+- $C_i$ = the $i$-th cluster (set of points assigned to it)
+- $x$ = a data point in cluster $C_i$
+- $\mu_i$ = centroid of cluster $i$
+
+> 💡 Every "assign → update" iteration drives $J$ **down**; the algorithm stops when $J$ can't decrease any further (centroids stop moving). This $J$ is also called the **within-cluster sum of squares (WCSS)**.
+
+---
+
 # 🟦 Slide 14 — K-means: Advantages & Disadvantages ⭐
 
 > Common exam question. Learn both lists.
@@ -299,6 +314,13 @@ $$\boxed{p(X) = \sum_{k=1}^{K}\pi_k\, \mathcal{N}(X\mid\mu_k, \Sigma_k)}$$
 Each component $k$ has 3 things: a **mean $\mu_k$**, a **covariance $\Sigma_k$**, and a **mixing coefficient $\pi_k$**.
 
 > 💡 **Intuition:** Imagine the data was made by a machine that, for each point, first *rolls a weighted die* (the $\pi_k$'s decide which Gaussian to use), then *draws the point from that Gaussian's blob*. GMM tries to reverse-engineer this: find the blobs ($\mu_k, \Sigma_k$) and the die weights ($\pi_k$) that best explain the data. The **mixing coefficient $\pi_k$** is just "the prior probability that a random point came from blob $k$."
+
+### How does a GMM *generate* new data? (2 steps — exam-ready)
+GMM is a **generative model**, so it can produce brand-new points:
+1. **Choose one Gaussian component** $k$ at random, according to the mixing coefficients $\pi_k$ (roll the weighted die).
+2. **Draw a data point from that Gaussian:** $\;x \sim \mathcal{N}(\mu_k, \Sigma_k)$.
+
+> 💡 This is exactly why Naïve Bayes and GMM are called **generative** — they learn a probability distribution over the data and can then sample *new* examples similar to the training data (e.g. generating new handwriting-style digits).
 
 ---
 
